@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Tool Finder</title>
+  <meta name="description" content="Discover AI tools by category, pricing, and features. Search, filter, and explore — all in one simple page." />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Smooth fade-in */
+    .fade-enter { opacity: 0; transform: translateY(6px); }
+    .fade-enter-active { opacity: 1; transform: translateY(0); transition: all .25s ease; }
+    .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+  <!-- Header / Navbar -->
+  <header class="sticky top-0 z-30 bg-white/80 backdrop-blur border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">🤖</span>
+        <button id="homeLink" class="text-left">
+          <h1 class="text-xl sm:text-2xl font-semibold">AI Tool Finder</h1>
+        </button>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <a href="#" id="exportJsonBtn" class="hidden sm:inline-flex px-3 py-2 rounded-xl border border-gray-300 hover:border-gray-400 text-sm">Export JSON</a>
+        <button id="toggleAddPanel" class="px-3 py-2 rounded-xl bg-gray-900 text-white text-sm hover:bg-black">Add Tool</button>
+        <a class="px-3 py-2 rounded-xl border border-gray-300 hover:border-gray-400 text-sm" href="https://vercel.com/new" target="_blank" rel="noopener">Deploy</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero / Controls -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="mb-6">
+      <h2 class="text-3xl sm:text-4xl font-bold tracking-tight">Find the right AI tool fast</h2>
+      <p class="mt-2 text-gray-600">Search by name, filter by category and pricing, and discover what's trending.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Controls -->
+      <div class="lg:col-span-9">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <input id="searchInput" type="text" placeholder="Search tools (e.g., \"coding\", \"image\", \"chatbot\")" class="w-full px-4 py-3 rounded-2xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-900" />
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">⌘K</span>
+          </div>
+          <select id="categorySelect" class="px-4 py-3 rounded-2xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-900">
+            <option value="">All categories</option>
+          </select>
+          <select id="pricingSelect" class="px-4 py-3 rounded-2xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-900">
+            <option value="">Any pricing</option>
+            <option value="Free">Free</option>
+            <option value="Freemium">Freemium</option>
+            <option value="Paid">Paid</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Sort + Count -->
+      <div class="lg:col-span-3 flex items-center gap-3 justify-between lg:justify-end">
+        <select id="sortSelect" class="px-4 py-3 rounded-2xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-900 w-full lg:w-auto">
+          <option value="relevance">Sort: Relevance</option>
+          <option value="alphabetical">Sort: A → Z</option>
+          <option value="newest">Sort: Newest</option>
+          <option value="popular">Sort: Popular</option>
+        </select>
+        <span id="resultCount" class="text-sm text-gray-600 whitespace-nowrap">0 results</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Add Tool Panel -->
+  <section id="addPanel" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 hidden">
+    <div class="mb-6 p-4 border border-gray-200 rounded-2xl bg-white">
+      <h3 class="text-lg font-semibold mb-3">Add a new tool</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <input id="addName" class="px-4 py-3 rounded-xl border border-gray-300" placeholder="Name *" />
+        <input id="addWebsite" class="px-4 py-3 rounded-xl border border-gray-300" placeholder="Website URL (https://)" />
+        <input id="addCategory" class="px-4 py-3 rounded-xl border border-gray-300" placeholder="Category (e.g., Coding, Image) *" />
+        <select id="addPricing" class="px-4 py-3 rounded-xl border border-gray-300">
+          <option value="Free">Free</option>
+          <option value="Freemium" selected>Freemium</option>
+          <option value="Paid">Paid</option>
+        </select>
+        <input id="addTags" class="px-4 py-3 rounded-xl border border-gray-300 md:col-span-2" placeholder="Tags (comma separated)" />
+        <textarea id="addDescription" class="px-4 py-3 rounded-xl border border-gray-300 md:col-span-2" rows="3" placeholder="Short description *"></textarea>
+      </div>
+      <div class="mt-3 flex items-center gap-3">
+        <button id="saveToolBtn" class="px-4 py-2 rounded-xl bg-gray-900 text-white hover:bg-black">Save Tool</button>
+        <button id="clearToolsBtn" class="px-4 py-2 rounded-xl border border-gray-300 hover:border-gray-400">Reset to Defaults</button>
+        <p class="text-sm text-gray-500">Saved to your browser (localStorage).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Results Grid -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+    <div id="grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+    <div id="emptyState" class="hidden text-center py-16 text-gray-500">
+      <p class="text-xl">No tools match your search. Try clearing filters.</p>
+    </div>
+    <!-- Detail Page (client-routed) -->
+    <div id="detailPage" class="hidden">
+      <article class="bg-white rounded-2xl border border-gray-200 p-6">
+        <div class="flex items-start gap-4">
+          <div class="text-4xl" id="detailEmoji">🧩</div>
+          <div class="min-w-0">
+            <h2 id="detailTitle" class="text-2xl font-semibold"></h2>
+            <p class="text-sm text-gray-500" id="detailMeta"></p>
+          </div>
+        </div>
+        <p id="detailDesc" class="mt-4 text-gray-700"></p>
+        <div id="detailTags" class="mt-4 flex flex-wrap gap-2"></div>
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+          <a id="detailVisit" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-gray-900 text-white hover:bg-black">Visit Website</a>
+          <span id="detailPricing" class="text-sm px-2 py-1 rounded-full bg-gray-100 border"></span>
+          <button id="backToHome" class="px-3 py-2 rounded-xl border border-gray-300 hover:bg-gray-50">← Back</button>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <!-- Detail Modal -->
+  <div id="detailModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 relative">
+      <button id="closeModal" class="absolute top-3 right-3 w-9 h-9 rounded-full border border-gray-300 hover:bg-gray-50">✕</button>
+      <div class="flex items-start gap-4">
+        <div class="text-3xl">🧩</div>
+        <div>
+          <h3 id="modalTitle" class="text-2xl font-semibold"></h3>
+          <p id="modalDesc" class="mt-2 text-gray-600"></p>
+          <div class="mt-3 flex flex-wrap items-center gap-2" id="modalChips"></div>
+          <div class="mt-4 flex items-center gap-3">
+            <a id="modalVisit" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-gray-900 text-white hover:bg-black">Visit Website</a>
+            <span id="modalPricing" class="text-sm px-2 py-1 rounded-full bg-gray-100 border"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-gray-200 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-sm text-gray-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p>Built with ❤️ — Single‑file template you can deploy anywhere.</p>
+      <p><a class="underline underline-offset-4" href="#" id="downloadPage">Download this page</a></p>
+    </div>
+  </footer>
+
+  <script>
+    // --- Data ---
+    const DEFAULT_TOOLS = [
+      { id: 'gemini-code-assist', name: 'Gemini Code Assist', emoji: '🌟', category: 'Coding', pricing: 'Free', popularity: 98, createdAt: '2025-02-27', website: 'https://developers.google.com/gemini-code-assist', tags: ['IDE', 'Autocomplete', 'Code Review'], description: 'Google\'s AI coding assistant with generous free usage, IDE integrations, and code review.' },
+      { id: 'github-copilot', name: 'GitHub Copilot', emoji: '🧠', category: 'Coding', pricing: 'Freemium', popularity: 100, createdAt: '2021-10-01', website: 'https://github.com/features/copilot', tags: ['IDE', 'Autocomplete'], description: 'AI pair programmer that suggests whole lines or blocks of code. Free for students/OSS maintainers.' },
+      { id: 'tabnine', name: 'Tabnine', emoji: '⚡', category: 'Coding', pricing: 'Freemium', popularity: 88, createdAt: '2019-03-01', website: 'https://www.tabnine.com/', tags: ['Autocomplete'], description: 'AI code completions across multiple IDEs with a free tier.' },
+      { id: 'replit-ghostwriter', name: 'Replit Ghostwriter', emoji: '🕸️', category: 'Coding', pricing: 'Freemium', popularity: 84, createdAt: '2022-10-01', website: 'https://replit.com/site/ghostwriter', tags: ['Browser IDE', 'Autocomplete'], description: 'Browser-based AI coding built into Replit for rapid prototyping.' },
+      { id: 'cursor', name: 'Cursor', emoji: '🖱️', category: 'Coding', pricing: 'Freemium', popularity: 86, createdAt: '2023-01-01', website: 'https://www.cursor.com/', tags: ['IDE', 'Agent'], description: 'AI-first code editor with inline chat and multi-file edits.' },
+      { id: 'v0', name: 'V0 by Vercel', emoji: '🚀', category: 'Coding', pricing: 'Freemium', popularity: 80, createdAt: '2024-10-15', website: 'https://v0.dev', tags: ['UI', 'Components'], description: 'Generate UI components and pages from prompts, built for Next.js.' },
+      { id: 'midjourney', name: 'Midjourney', emoji: '🎨', category: 'Image', pricing: 'Paid', popularity: 95, createdAt: '2022-02-01', website: 'https://www.midjourney.com/', tags: ['Text-to-Image'], description: 'High-quality image generation via Discord.' },
+      { id: 'dalle', name: 'DALL·E', emoji: '🖌️', category: 'Image', pricing: 'Paid', popularity: 90, createdAt: '2021-11-01', website: 'https://openai.com/dall-e', tags: ['Text-to-Image'], description: 'Image generation from text prompts.' },
+      { id: 'canva-magic', name: 'Canva Magic Studio', emoji: '🪄', category: 'Design', pricing: 'Freemium', popularity: 89, createdAt: '2023-10-01', website: 'https://www.canva.com/magic/', tags: ['Design', 'Image Editing'], description: 'AI-powered design tools inside Canva.' },
+      { id: 'capcut', name: 'CapCut', emoji: '🎬', category: 'Video', pricing: 'Freemium', popularity: 87, createdAt: '2020-01-01', website: 'https://www.capcut.com/', tags: ['Video Editing', 'Auto Captions'], description: 'Video editing with AI features for quick social content.' },
+      { id: 'descript', name: 'Descript', emoji: '🎙️', category: 'Audio', pricing: 'Freemium', popularity: 82, createdAt: '2020-02-01', website: 'https://www.descript.com/', tags: ['Podcast', 'Transcription'], description: 'Edit audio like a doc, overdub voices, and publish.' },
+      { id: 'notion-ai', name: 'Notion AI', emoji: '📚', category: 'Writing', pricing: 'Freemium', popularity: 88, createdAt: '2023-02-01', website: 'https://www.notion.so/product/ai', tags: ['Docs', 'Summarize'], description: 'AI assistance for notes, docs, and wikis.' },
+      { id: 'claude', name: 'Claude', emoji: '💬', category: 'Chatbot', pricing: 'Freemium', popularity: 92, createdAt: '2023-03-14', website: 'https://claude.ai', tags: ['Chat', 'Assistant'], description: 'Helpful AI assistant for writing, analysis, and coding.' },
+      { id: 'chatgpt', name: 'ChatGPT', emoji: '🤝', category: 'Chatbot', pricing: 'Freemium', popularity: 99, createdAt: '2022-11-30', website: 'https://chat.openai.com', tags: ['Chat', 'Assistant'], description: 'General-purpose AI assistant for Q&A, drafting, and more.' },
+      { id: 'perplexity', name: 'Perplexity', emoji: '🔎', category: 'Research', pricing: 'Freemium', popularity: 90, createdAt: '2023-12-01', website: 'https://www.perplexity.ai', tags: ['Search', 'Citations'], description: 'Answer engine with web citations and fast research.' },
+      { id: 'elevenlabs', name: 'ElevenLabs', emoji: '🗣️', category: 'Audio', pricing: 'Freemium', popularity: 85, createdAt: '2022-04-01', website: 'https://elevenlabs.io', tags: ['Text-to-Speech'], description: 'Realistic voice synthesis and dubbing.' },
+      { id: 'runway', name: 'Runway', emoji: '🏃', category: 'Video', pricing: 'Freemium', popularity: 84, createdAt: '2023-07-01', website: 'https://runwayml.com', tags: ['Gen-Video', 'Editing'], description: 'AI video tools for creators and filmmakers.' },
+      { id: 'sdxl', name: 'Stable Diffusion XL', emoji: '🧪', category: 'Image', pricing: 'Free', popularity: 83, createdAt: '2023-07-26', website: 'https://stability.ai', tags: ['Open Source', 'Local'], description: 'Open-source text-to-image model you can run locally.' },
+      { id: 'lemonaid', name: 'Lemonaid', emoji: '🎼', category: 'Music', pricing: 'Freemium', popularity: 70, createdAt: '2021-06-01', website: 'https://www.lemonaid.ai', tags: ['Music', 'MIDI'], description: 'AI tools for music ideation and composition.' },
+      { id: 'suno', name: 'Suno', emoji: '🎵', category: 'Music', pricing: 'Freemium', popularity: 88, createdAt: '2023-12-01', website: 'https://suno.com', tags: ['Text-to-Music'], description: 'Create songs from text prompts.' },
+      { id: 'tldraw', name: 'tldraw', emoji: '📝', category: 'Whiteboard', pricing: 'Free', popularity: 76, createdAt: '2021-11-01', website: 'https://www.tldraw.com', tags: ['Canvas', 'Diagrams'], description: 'Open-source whiteboard with AI features.' },
+      { id: 'readwise', name: 'Readwise Reader', emoji: '📖', category: 'Research', pricing: 'Freemium', popularity: 78, createdAt: '2022-12-01', website: 'https://readwise.io/read', tags: ['Reader', 'Summarize'], description: 'Read, highlight, and summarize the web and PDFs.' },
+      { id: 'glasp', name: 'Glasp', emoji: '🧷', category: 'Research', pricing: 'Free', popularity: 72, createdAt: '2022-01-01', website: 'https://glasp.co', tags: ['Highlights'], description: 'Social web highlighter with AI notes.' },
+      { id: 'poe', name: 'Poe', emoji: '🏺', category: 'Chatbot', pricing: 'Freemium', popularity: 75, createdAt: '2023-02-01', website: 'https://poe.com', tags: ['Meta-Chat'], description: 'Use multiple AI models in one place.' },
+    ];
+
+    // State
+    let tools = JSON.parse(localStorage.getItem('ai-tools') || 'null') || DEFAULT_TOOLS;
+    let query = '';
+    let category = '';
+    let pricing = '';
+    let sortBy = 'relevance';
+
+    // Elements
+    const grid = document.getElementById('grid');
+    const emptyState = document.getElementById('emptyState');
+    const resultCount = document.getElementById('resultCount');
+
+    // Populate categories
+    function syncCategories() {
+      const categories = Array.from(new Set(tools.map(t => t.category))).sort();
+      const select = document.getElementById('categorySelect');
+      const addCat = document.getElementById('addCategory');
+      select.innerHTML = '<option value="">All categories</option>' + categories.map(c => `<option value="${c}">${c}</option>`).join('');
+      addCat.setAttribute('list', 'cats');
+      let datalist = document.getElementById('cats');
+      if (!datalist) {
+        datalist = document.createElement('datalist');
+        datalist.id = 'cats';
+        document.body.appendChild(datalist);
+      }
+      datalist.innerHTML = categories.map(c => `<option value="${c}"></option>`).join('');
+    }
+
+    // Render
+    function render() {
+      const q = query.trim().toLowerCase();
+      let filtered = tools.filter(t => {
+        const matchesQuery = !q || (
+          t.name.toLowerCase().includes(q) ||
+          t.description.toLowerCase().includes(q) ||
+          t.tags.join(' ').toLowerCase().includes(q) ||
+          t.category.toLowerCase().includes(q)
+        );
+        const matchesCategory = !category || t.category === category;
+        const matchesPricing = !pricing || t.pricing === pricing;
+        return matchesQuery && matchesCategory && matchesPricing;
+      });
+
+      // Sort
+      filtered.sort((a, b) => {
+        if (sortBy === 'alphabetical') return a.name.localeCompare(b.name);
+        if (sortBy === 'newest') return new Date(b.createdAt) - new Date(a.createdAt);
+        if (sortBy === 'popular') return (b.popularity||0) - (a.popularity||0);
+        // relevance: light heuristic
+        const score = t => ((t.popularity||50) + (q && t.name.toLowerCase().includes(q) ? 20 : 0));
+        return score(b) - score(a);
+      });
+
+      grid.innerHTML = '';
+      if (!filtered.length) {
+        emptyState.classList.remove('hidden');
+        resultCount.textContent = '0 results';
+        return;
+      }
+      emptyState.classList.add('hidden');
+      resultCount.textContent = `${filtered.length} result${filtered.length===1?'':'s'}`;
+
+      const frag = document.createDocumentFragment();
+      filtered.forEach(t => frag.appendChild(createCard(t)));
+      grid.appendChild(frag);
+    }
+
+    function createCard(t) {
+      const el = document.createElement('article');
+      el.className = 'fade-enter bg-white rounded-2xl border border-gray-200 p-4 flex flex-col justify-between hover:shadow-sm';
+      el.innerHTML = `
+        <div class="flex items-start gap-3">
+          <div class="text-3xl" aria-hidden="true">${t.emoji || '🧩'}</div>
+          <div class="min-w-0">
+            <a href="?tool=${encodeURIComponent(t.id)}" class="font-semibold text-lg truncate hover:underline" title="${t.name}" data-nav="tool" data-id="${t.id}">${t.name}</a>
+            <p class="text-sm text-gray-500">${t.category} • <span class="rounded-full px-2 py-0.5 border text-xs">${t.pricing}</span></p>
+          </div>
+        </div>
+        <p class="mt-3 text-gray-600 text-sm line-clamp-3">${t.description}</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          ${(t.tags||[]).slice(0,3).map(tag => `<span class='text-xs px-2 py-1 rounded-full bg-gray-100 border'>${tag}</span>`).join('')}
+        </div>
+        <div class="mt-4 flex items-center gap-2">
+          <a href="${t.website}" target="_blank" rel="noopener" class="flex-1 text-center px-3 py-2 rounded-xl bg-gray-900 text-white hover:bg-black">Visit</a>
+          <a href="?tool=${encodeURIComponent(t.id)}" class="px-3 py-2 rounded-xl border border-gray-300 hover:bg-gray-50" data-nav="tool" data-id="${t.id}">Details</a>
+        </div>
+      `;
+      requestAnimationFrame(() => el.classList.add('fade-enter-active'));
+      el.addEventListener('click', (e) => {
+        const link = e.target.closest('a[data-nav="tool"]');
+        if (link) {
+          e.preventDefault();
+          navigateToTool(t.id);
+        }
+      });
+      return el;
+    }
+
+    // Modal
+    function openModal(t) {
+      document.getElementById('modalTitle').textContent = t.name;
+      document.getElementById('modalDesc').textContent = t.description;
+      document.getElementById('modalVisit').href = t.website;
+      document.getElementById('modalPricing').textContent = t.pricing;
+      const chips = document.getElementById('modalChips');
+      chips.innerHTML = (t.tags||[]).map(tag => `<span class='text-xs px-2 py-1 rounded-full bg-gray-100 border'>${tag}</span>`).join('');
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('closeModal').addEventListener('click', closeModal);
+    document.getElementById('detailModal').addEventListener('click', (e) => {
+      if (e.target.id === 'detailModal') closeModal();
+    });
+
+    // Home link
+    document.getElementById('homeLink').addEventListener('click', (e) => {
+      e.preventDefault();
+      navigateHome();
+    });
+
+    // Search (with Cmd/Ctrl+K shortcut)
+    const searchInput = document.getElementById('searchInput');
+    searchInput.addEventListener('input', debounce((e) => { query = e.target.value; render(); }, 120));
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInput.focus();
+      }
+    });
+
+    // Filters
+    document.getElementById('categorySelect').addEventListener('change', (e) => { category = e.target.value; render(); });
+    document.getElementById('pricingSelect').addEventListener('change', (e) => { pricing = e.target.value; render(); });
+    document.getElementById('sortSelect').addEventListener('change', (e) => { sortBy = e.target.value; render(); });
+
+    // Add Tool Panel toggle
+    const addPanel = document.getElementById('addPanel');
+    document.getElementById('toggleAddPanel').addEventListener('click', () => {
+      addPanel.classList.toggle('hidden');
+    });
+
+    // Save new tool
+    document.getElementById('saveToolBtn').addEventListener('click', () => {
+      const name = document.getElementById('addName').value.trim();
+      const website = document.getElementById('addWebsite').value.trim();
+      const categoryVal = document.getElementById('addCategory').value.trim() || 'Other';
+      const pricingVal = document.getElementById('addPricing').value;
+      const tags = document.getElementById('addTags').value.split(',').map(s => s.trim()).filter(Boolean);
+      const description = document.getElementById('addDescription').value.trim();
+      if (!name || !description) { alert('Please fill in Name and Description.'); return; }
+      const id = name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$|/g,'');
+      const newTool = { id, name, emoji: '🧩', category: categoryVal, pricing: pricingVal, popularity: 60, createdAt: new Date().toISOString().slice(0,10), website, tags, description };
+      tools = [newTool, ...tools];
+      persist();
+      syncCategories();
+      render();
+      // clear inputs
+      ['addName','addWebsite','addCategory','addTags','addDescription'].forEach(id => document.getElementById(id).value='');
+      document.getElementById('addPricing').value = 'Freemium';
+    });
+
+    // Reset to defaults
+    document.getElementById('clearToolsBtn').addEventListener('click', () => {
+      if (!confirm('This will replace your current list with the default tools. Continue?')) return;
+      tools = DEFAULT_TOOLS.slice();
+      persist();
+      syncCategories();
+      render();
+    });
+
+    // Export JSON
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(tools, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'ai-tools.json'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Download this page
+    document.getElementById('downloadPage').addEventListener('click', (e) => {
+      e.preventDefault();
+      const html = document.documentElement.outerHTML;
+      const blob = new Blob([html], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'ai-tool-finder.html'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    function persist() {
+      localStorage.setItem('ai-tools', JSON.stringify(tools));
+    }
+
+    function debounce(fn, ms) {
+      let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn.apply(null, args), ms); };
+    }
+
+    // --- Routing ---
+    function getToolFromUrl() {
+      const params = new URLSearchParams(location.search);
+      const toolId = params.get('tool');
+      if (!toolId) return null;
+      return tools.find(t => t.id === toolId) || null;
+    }
+
+    function navigateToTool(id) {
+      const tool = tools.find(t => t.id === id);
+      if (!tool) return;
+      history.pushState({ tool: id }, '', `?tool=${encodeURIComponent(id)}`);
+      renderRoute();
+    }
+
+    function navigateHome() {
+      history.pushState({}, '', location.pathname);
+      renderRoute();
+    }
+
+    function renderRoute() {
+      const tool = getToolFromUrl();
+      if (tool) {
+        // hide home UI
+        document.querySelector('section.max-w-7xl').classList.add('hidden');
+        document.getElementById('grid').classList.add('hidden');
+        document.getElementById('emptyState').classList.add('hidden');
+        // show detail
+        renderDetailPage(tool);
+        document.getElementById('detailPage').classList.remove('hidden');
+        document.title = `${tool.name} – AI Tool Finder`;
+      } else {
+        // show home UI
+        document.querySelector('section.max-w-7xl').classList.remove('hidden');
+        document.getElementById('detailPage').classList.add('hidden');
+        document.title = 'AI Tool Finder';
+        render();
+      }
+    }
+
+    function renderDetailPage(t) {
+      document.getElementById('detailEmoji').textContent = t.emoji || '🧩';
+      document.getElementById('detailTitle').textContent = t.name;
+      document.getElementById('detailMeta').textContent = `${t.category} • Popularity ${t.popularity ?? '—'} • Added ${t.createdAt}`;
+      document.getElementById('detailDesc').textContent = t.description;
+      document.getElementById('detailVisit').href = t.website || '#';
+      document.getElementById('detailPricing').textContent = t.pricing || '';
+      const tags = (t.tags || []).map(tag => `<span class='text-xs px-2 py-1 rounded-full bg-gray-100 border'>${tag}</span>`).join('');
+      document.getElementById('detailTags').innerHTML = tags;
+      const back = document.getElementById('backToHome');
+      back.onclick = (e) => { e.preventDefault(); navigateHome(); };
+    }
+
+    window.addEventListener('popstate', () => renderRoute());
+
+    // Init
+    syncCategories();
+    renderRoute();
+  </script>
+</body>
+</html>
